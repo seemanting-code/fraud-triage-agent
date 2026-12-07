@@ -1,0 +1,10 @@
+FRAUD TRIAGE EVIDENCE PACKET
+Case type: single alert
+Alert transaction step=33 type=TRANSFER amount=9,887,819.06
+sender=C1548903046 recipient=C2065423383
+sender balances: before=9,887,819.06 after=0.00
+recipient balances: before=0.00 after=0.00
+alert features: hour_of_day=9; drain_ratio=1.0; emptied_sender=1; dest_looks_new=1; dest_txn_count=5; dest_unique_senders=5; risk_score=6
+
+Sender's other transactions in step order:
+None

@@ -1,0 +1,74 @@
+# Fraud Triage Case Study
+
+Built by Karen See, Trust and Safety investigator, as a portfolio piece.
+
+This project builds a simple fraud-review workflow on the PaySim simulated
+transaction dataset.
+
+## What it does
+
+- Uses rule-based features to create alerts from `TRANSFER` and `CASH_OUT`
+  transactions.
+- Saves the top 10 alerts as individual evidence packets, ranked by risk score
+  and amount.
+- Produces case notes by pasting each packet and `cases/system_prompt.txt` into an AI chat assistant; the code does not call an AI API.
+- The packets exclude `isFraud` and `isFlaggedFraud`; the answer key is kept
+  separately at `cases\answer_key.csv` for grading.
+
+## Example case note
+
+```json
+{
+  "summary": "Step 124 shows a TRANSFER of 9,639,052.83 from sender C167488694 to recipient C629818525. The sender's balance changed from 9,639,052.83 to 0.00, with a drain ratio of 1.0 and emptied_sender=1. Additional concern flags include hour_of_day=4, dest_looks_new=1, recipient transaction count=6, recipient unique sender count=6, and risk_score=6.",
+  "confidence": "Low-moderate: the packet provides strong drain and timing indicators, but the sender has no listed other transactions and no direct evidence of authorization or intent.",
+  "recommended_action": "Escalate this alert for manual review before allowing any further transfer activity.",
+  "evidence_that_would_change_my_mind": "Verified authorization or a documented legitimate purpose for the 9,639,052.83 transfer, plus evidence that C629818525 is established or that the 6 prior recipient transactions and 6 unique senders are expected."
+}
+```
+
+Reviewed by me against the packet.
+
+## Results
+
+- The alert table contains 500 rows.
+- 493 of those 500 rows are labeled fraud: **98.6% precision**.
+- It finds 493 of 8,213 fraud-labeled transactions: **6.0% recall**, because
+  the alert table retains only the top 500 alerts.
+- Chain and ring clustering was tested and ruled out. Broad chain clustering
+  found 10 clusters with 67 linked transactions and 0 fraud-labeled
+  transactions. A tighter chain rule found 0 qualifying chains.
+- The project therefore uses single-alert cases. All 10 top-alert cases have
+  `isFraud = 1` in the answer key.
+
+See [evaluation.md](evaluation.md) for the counts and table.
+
+## Limits
+
+- PaySim is simulated data, not real customer or payment activity.
+- AI case notes use the prompt in `cases\system_prompt.txt`; they are
+  evidence-grounded summaries, not independently verified decisions.
+- The automated tests were adjusted once while establishing the single-alert
+  behavior.
+- Rule-based precision is high on the 500-row alert set, but recall is limited
+  by that cap and is not evidence of real-world performance.
+
+## Next step
+
+With real data, I would add account tenure and behavior history, device and
+network identifiers, payment-instrument data, beneficiary relationships,
+timestamps, and review outcomes. I would also measure precision and recall at
+multiple alert limits and backtest the rules across time periods before use.
+
+## Run locally
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python load_data.py
+python build_tables.py
+python agent.py --limit 10
+```
+
+The run opens a local DuckDB database and writes packet files under
+`cases\packets\`.
