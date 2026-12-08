@@ -1,0 +1,5 @@
+requirements.txt
+*.py
+tests/
+data/
+*.sql
