@@ -5,6 +5,10 @@ Built by Karen See.
 This project builds a simple fraud-review workflow on the PaySim simulated
 transaction dataset.
 
+## Live demo
+
+Try it: https://fraud-triage-agent.vercel.app. It needs an access code, which I share on request. The page sends a pasted evidence packet to a free AI model and returns a draft case note. Case notes come from a free AI model and need investigator review, so treat them as drafts. Use only the synthetic PaySim packets from cases/packets.
+
 ## What it does
 
 - Uses rule-based features to create alerts from `TRANSFER` and `CASH_OUT`
