@@ -1,6 +1,6 @@
 # Fraud Triage Case Study
 
-Built by Karen See, Trust and Safety investigator, as a portfolio piece.
+Built by Karen See.
 
 This project builds a simple fraud-review workflow on the PaySim simulated
 transaction dataset.
