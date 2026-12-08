@@ -11,7 +11,8 @@ transaction dataset.
   transactions.
 - Saves the top 10 alerts as individual evidence packets, ranked by risk score
   and amount.
-- Produces case notes by pasting each packet and `cases/system_prompt.txt` into an AI chat assistant; the code does not call an AI API.
+- The local packet exporter does not call an AI API; the optional web demo
+  sends pasted packets to OpenRouter for a case note.
 - The packets exclude `isFraud` and `isFlaggedFraud`; the answer key is kept
   separately at `cases\answer_key.csv` for grading.
 
@@ -27,6 +28,25 @@ transaction dataset.
 ```
 
 Reviewed by me against the packet.
+
+## Optional Vercel web demo
+
+The static page and serverless function can be hosted on Vercel. In the Vercel
+project settings, set `ACCESS_CODE` and `OPENROUTER_API_KEY` as environment
+variables; never put either secret in a source file. The API key is used only
+by the server function. Packets pasted into the demo are sent to OpenRouter,
+so only use data approved for that service.
+
+### Web demo files in plain English
+
+- `index.html` displays the access-code box, evidence-packet text area, submit
+  button, and case-note result area. Its small built-in browser script sends
+  the form to the server function and displays the reply.
+- `api/case-note.js` is the Vercel server function. It checks the access code,
+  sends the prompt and packet to OpenRouter using the server-side API key, and
+  returns the generated note. It does not contain the API key.
+- `.gitignore` tells Git not to commit local `.env` and `.env.local` secret
+  files.
 
 ## Results
 

@@ -1,4 +1,5 @@
 data/
 fraud.duckdb
 .env
+.env.local
 __pycache__/

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7f6">
+    <title>Fraud triage demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #172b2a;
+        background: #f4f7f6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 48px 20px;
+      }
+
+      main {
+        width: min(100%, 760px);
+        margin: 0 auto;
+        padding: 36px;
+        border: 1px solid #dce5e2;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 16px 40px rgb(23 43 42 / 7%);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(1.8rem, 5vw, 2.4rem);
+      }
+
+      .intro {
+        margin: 0 0 28px;
+        color: #536765;
+        line-height: 1.6;
+      }
+
+      form {
+        display: grid;
+        gap: 18px;
+      }
+
+      label {
+        display: grid;
+        gap: 8px;
+        font-weight: 650;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid #b9cac5;
+        border-radius: 8px;
+        padding: 12px 14px;
+        color: inherit;
+        background: #fff;
+        font: inherit;
+      }
+
+      input:focus,
+      textarea:focus,
+      button:focus-visible {
+        outline: 3px solid #82c8b3;
+        outline-offset: 2px;
+      }
+
+      textarea {
+        min-height: 260px;
+        resize: vertical;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      button {
+        justify-self: start;
+        border: 0;
+        border-radius: 8px;
+        padding: 13px 20px;
+        color: #fff;
+        background: #176b58;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button:hover:not(:disabled) {
+        background: #105341;
+      }
+
+      button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+
+      #result {
+        min-height: 48px;
+        margin-top: 28px;
+        padding: 16px;
+        border-radius: 8px;
+        background: #f1f6f4;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+
+      #result:empty {
+        display: none;
+      }
+
+      #result[data-state="error"] {
+        color: #8e2525;
+        background: #fff1f0;
+      }
+
+      @media (max-width: 520px) {
+        body {
+          padding: 20px 12px;
+        }
+
+        main {
+          padding: 24px 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Fraud triage demo</h1>
+      <p class="intro">This writes an AI case note from an evidence packet.</p>
+
+      <form id="case-form">
+        <label for="access-code">Access code</label>
+        <input id="access-code" name="accessCode" type="password" required autocomplete="current-password">
+
+        <label for="packet">Paste an evidence packet</label>
+        <textarea id="packet" name="packet" required placeholder="Paste the contents of an evidence packet here."></textarea>
+
+        <button id="submit-button" type="submit">Write case note</button>
+      </form>
+
+      <section id="result" aria-live="polite" aria-label="Case note result"></section>
+    </main>
+
+    <script>
+      const form = document.querySelector("#case-form");
+      const button = document.querySelector("#submit-button");
+      const result = document.querySelector("#result");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        button.textContent = "Writing case note…";
+        result.dataset.state = "loading";
+        result.textContent = "Preparing the case note…";
+
+        try {
+          const response = await fetch("/api/case-note", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              accessCode: form.elements.accessCode.value,
+              packet: form.elements.packet.value,
+            }),
+          });
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "The case note could not be written.");
+          }
+
+          result.dataset.state = "success";
+          result.textContent = data.note;
+        } catch (error) {
+          result.dataset.state = "error";
+          result.textContent = error.message || "Something went wrong. Please try again.";
+        } finally {
+          button.disabled = false;
+          button.textContent = "Write case note";
+        }
+      });
+    </script>
+  </body>
+</html>
