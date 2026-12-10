@@ -70,6 +70,30 @@ so only use data approved for that service.
 
 See [evaluation.md](evaluation.md) for the counts and table.
 
+## Output: the alerts queue
+
+The local alert-building workflow runs `features.sql` followed by `alerts.sql`.
+`features.sql` reads the raw PaySim transactions from `data/paysim.csv` and
+builds the `features` table with hour of day, drain ratio, emptied sender,
+new-looking recipient, transactions per recipient, and unique senders per
+recipient. `alerts.sql` scores those features into the `alerts` table: the 500
+riskiest `TRANSFER` and `CASH_OUT` transactions, ranked by `risk_score`.
+
+`top500_alerts.csv` is generated output and is not committed. After running
+`python build_tables.py`, regenerate it from the `alerts` table in PowerShell:
+
+```powershell
+@'
+import duckdb
+
+with duckdb.connect("fraud.duckdb") as connection:
+    connection.execute(
+        "COPY (SELECT * FROM alerts ORDER BY risk_score DESC) "
+        "TO 'top500_alerts.csv' (HEADER, DELIMITER ',', OVERWRITE_OR_IGNORE true)"
+    )
+'@ | .\.venv\Scripts\python.exe
+```
+
 ## Limits
 
 - PaySim is simulated data, not real customer or payment activity.

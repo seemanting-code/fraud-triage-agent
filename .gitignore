@@ -1,5 +1,6 @@
 data/
 fraud.duckdb
+top500_alerts.csv
 .env
 .env.local
 __pycache__/
