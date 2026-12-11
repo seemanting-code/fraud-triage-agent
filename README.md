@@ -24,6 +24,12 @@ Screenshot of the web demo using a synthetic PaySim packet.
 - The packets exclude `isFraud` and `isFlaggedFraud`; the answer key is kept
   separately at `cases\answer_key.csv` for grading.
 
+## Architecture
+
+From simulated transactions to evidence packets, AI-assisted case notes, and human review.
+
+![Fraud triage workflow from simulated transactions to human case review](docs/architecture.jpg)
+
 ## Example case note
 
 ```json
