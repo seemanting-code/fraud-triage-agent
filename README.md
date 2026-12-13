@@ -7,7 +7,7 @@ transaction dataset.
 
 ## Live demo
 
-Try it: https://fraud-triage-agent.vercel.app. It needs an access code: [fraud-demo-2026].
+Try it: https://fraud-triage-agent.vercel.app. The demo is gated. Reviewers can request access directly.
 
 ![Screenshot of the fraud triage web demo showing a generated case note](demo.png)
 
