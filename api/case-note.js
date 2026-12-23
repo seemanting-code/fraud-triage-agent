@@ -66,7 +66,7 @@ module.exports = async function handler(request, response) {
   }
 
   const requestBody = JSON.stringify({
-    model: "openrouter/free",
+    model: "meta-llama/llama-3.3-70b-instruct:free",
     max_tokens: 800,
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
