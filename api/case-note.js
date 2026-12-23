@@ -109,6 +109,7 @@ module.exports = async function handler(request, response) {
     return response.status(502).json({ error: "The AI service could not write a case note." });
   }
 
+  const rawApiResponse = apiResponse.clone();
   let result;
   try {
     result = await apiResponse.json();
@@ -119,6 +120,13 @@ module.exports = async function handler(request, response) {
 
   const note = result.choices?.[0]?.message?.content;
   if (typeof note !== "string" || !note.trim()) {
+    let responseBody = "";
+    try {
+      responseBody = await rawApiResponse.text();
+    } catch (error) {
+      console.error("Could not read OpenRouter response body:", error.message);
+    }
+    console.error("OpenRouter returned no case note. Response body:", responseBody.slice(0, 500));
     return response.status(502).json({ error: "The AI service returned no case note." });
   }
 
