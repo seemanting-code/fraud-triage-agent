@@ -65,70 +65,75 @@ module.exports = async function handler(request, response) {
     return response.status(500).json({ error: "The service is not configured." });
   }
 
-  let apiResponse;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30 * 1000);
-  try {
-    apiResponse = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + process.env.OPENROUTER_API_KEY,
-          "Content-Type": "application/json",
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          model: "openrouter/free",
-          max_tokens: 800,
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: body.packet },
-          ],
-        }),
-      },
-    );
-  } catch (error) {
-    console.error("Could not reach OpenRouter:", error.message);
-    if (error.name === "AbortError") {
-      return response.status(504).json({ error: "The AI service took too long to respond. Please try again." });
-    }
-    return response.status(502).json({ error: "Could not reach the AI service." });
-  } finally {
-    clearTimeout(timeout);
-  }
+  const requestBody = JSON.stringify({
+    model: "openrouter/free",
+    max_tokens: 800,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: body.packet },
+    ],
+  });
 
-  if (!apiResponse.ok) {
-    let responseBody = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let apiResponse;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30 * 1000);
     try {
-      responseBody = await apiResponse.text();
+      apiResponse = await fetch(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + process.env.OPENROUTER_API_KEY,
+            "Content-Type": "application/json",
+          },
+          signal: controller.signal,
+          body: requestBody,
+        },
+      );
     } catch (error) {
-      console.error("Could not read OpenRouter response body:", error.message);
+      console.error("Could not reach OpenRouter:", error.message);
+      if (error.name === "AbortError") {
+        return response.status(504).json({ error: "The AI service took too long to respond. Please try again." });
+      }
+      return response.status(502).json({ error: "Could not reach the AI service." });
+    } finally {
+      clearTimeout(timeout);
     }
-    console.error("OpenRouter returned HTTP", apiResponse.status, responseBody.slice(0, 500));
-    return response.status(502).json({ error: "The AI service could not write a case note." });
-  }
 
-  const rawApiResponse = apiResponse.clone();
-  let result;
-  try {
-    result = await apiResponse.json();
-  } catch (error) {
-    console.error("OpenRouter returned invalid JSON:", error.message);
-    return response.status(502).json({ error: "The AI service returned an invalid response." });
-  }
+    if (!apiResponse.ok) {
+      let responseBody = "";
+      try {
+        responseBody = await apiResponse.text();
+      } catch (error) {
+        console.error("Could not read OpenRouter response body:", error.message);
+      }
+      console.error("OpenRouter returned HTTP", apiResponse.status, responseBody.slice(0, 500));
+      return response.status(502).json({ error: "The AI service could not write a case note." });
+    }
 
-  const note = result.choices?.[0]?.message?.content;
-  if (typeof note !== "string" || !note.trim()) {
+    const rawApiResponse = apiResponse.clone();
+    let result;
+    try {
+      result = await apiResponse.json();
+    } catch (error) {
+      console.error("OpenRouter returned invalid JSON:", error.message);
+      return response.status(502).json({ error: "The AI service returned an invalid response." });
+    }
+
+    const note = result.choices?.[0]?.message?.content;
+    if (typeof note === "string" && note.trim().length >= 200) {
+      return response.status(200).json({ note });
+    }
+
     let responseBody = "";
     try {
       responseBody = await rawApiResponse.text();
     } catch (error) {
       console.error("Could not read OpenRouter response body:", error.message);
     }
-    console.error("OpenRouter returned no case note. Response body:", responseBody.slice(0, 500));
-    return response.status(502).json({ error: "The AI service returned no case note." });
+    console.error("OpenRouter returned no or short case note. Response body:", responseBody.slice(0, 500));
   }
 
-  return response.status(200).json({ note });
+  return response.status(502).json({ error: "The AI service returned no case note." });
 };
