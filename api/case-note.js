@@ -66,7 +66,7 @@ module.exports = async function handler(request, response) {
   }
 
   const requestBody = JSON.stringify({
-    model: "z-ai/glm-5.3:free",
+    models: ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"],
     max_tokens: 800,
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
