@@ -89,17 +89,23 @@ module.exports = async function handler(request, response) {
       },
     );
   } catch (error) {
+    console.error("Could not reach OpenRouter:", error.message);
     if (error.name === "AbortError") {
       return response.status(504).json({ error: "The AI service took too long to respond. Please try again." });
     }
-    console.error("Could not reach OpenRouter:", error);
     return response.status(502).json({ error: "Could not reach the AI service." });
   } finally {
     clearTimeout(timeout);
   }
 
   if (!apiResponse.ok) {
-    console.error("OpenRouter returned HTTP", apiResponse.status);
+    let responseBody = "";
+    try {
+      responseBody = await apiResponse.text();
+    } catch (error) {
+      console.error("Could not read OpenRouter response body:", error.message);
+    }
+    console.error("OpenRouter returned HTTP", apiResponse.status, responseBody.slice(0, 500));
     return response.status(502).json({ error: "The AI service could not write a case note." });
   }
 
@@ -107,7 +113,7 @@ module.exports = async function handler(request, response) {
   try {
     result = await apiResponse.json();
   } catch (error) {
-    console.error("OpenRouter returned invalid JSON:", error);
+    console.error("OpenRouter returned invalid JSON:", error.message);
     return response.status(502).json({ error: "The AI service returned an invalid response." });
   }
 
