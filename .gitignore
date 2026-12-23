@@ -1,4 +1,5 @@
-data/
+data/*
+!data/sample_paysim.csv
 fraud.duckdb
 top500_alerts.csv
 .env

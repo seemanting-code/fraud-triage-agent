@@ -2,6 +2,7 @@ from pathlib import Path
 import os
 
 import duckdb
+from data_source import find_paysim_csv
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -11,17 +12,16 @@ DATABASE_PATH = PROJECT_DIR / "fraud.duckdb"
 def main():
     os.chdir(PROJECT_DIR)
 
-    csv_path = PROJECT_DIR / "data" / "paysim.csv"
-    if not csv_path.is_file():
-        raise FileNotFoundError(f"Required CSV file was not found: {csv_path}")
+    csv_path = find_paysim_csv(PROJECT_DIR)
 
     connection = duckdb.connect(str(DATABASE_PATH))
     try:
         connection.execute(
             """
             CREATE OR REPLACE TABLE transactions AS
-            SELECT * FROM read_csv_auto('data/paysim.csv')
-            """
+            SELECT * FROM read_csv_auto(?)
+            """,
+            [str(csv_path)],
         )
 
         row_count = connection.execute(

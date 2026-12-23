@@ -2,6 +2,7 @@ from pathlib import Path
 import os
 
 import duckdb
+from data_source import find_paysim_csv
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -11,9 +12,7 @@ DATABASE_PATH = PROJECT_DIR / "fraud.duckdb"
 def main():
     os.chdir(PROJECT_DIR)
 
-    csv_path = PROJECT_DIR / "data" / "paysim.csv"
-    if not csv_path.is_file():
-        raise FileNotFoundError(f"Required CSV file was not found: {csv_path}")
+    csv_path = find_paysim_csv(PROJECT_DIR)
 
     features_sql = (PROJECT_DIR / "features.sql").read_text(encoding="utf-8")
     alerts_sql = (PROJECT_DIR / "alerts.sql").read_text(encoding="utf-8")
@@ -22,7 +21,7 @@ def main():
     try:
         connection.execute("DROP TABLE IF EXISTS alerts")
         connection.execute("DROP TABLE IF EXISTS features")
-        connection.execute(features_sql)
+        connection.execute(features_sql, [str(csv_path)])
         connection.execute(alerts_sql)
 
         result = connection.execute(

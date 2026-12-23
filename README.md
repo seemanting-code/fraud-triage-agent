@@ -13,6 +13,17 @@ Try it: https://fraud-triage-agent.vercel.app. The demo is gated. Reviewers can 
 
 Screenshot of the web demo using a synthetic PaySim packet.
 
+## Data
+
+The project uses PaySim, synthetic mobile-money transaction data, from the
+[PaySim Kaggle dataset](https://www.kaggle.com/datasets/ealaxi/paysim1).
+Download `PS_20174392719_1491204439457_log.csv` and place it at
+`data/paysim.csv`. The Kaggle page lists the license as **CC BY-SA 4.0**.
+
+The repository includes `data/sample_paysim.csv` for a no-download quick
+start. Scripts use `data/paysim.csv` when present and otherwise print a
+message and use the sample file.
+
 ## What it does
 
 - Uses rule-based features to create alerts from `TRANSFER` and `CASH_OUT`
@@ -79,7 +90,8 @@ See [evaluation.md](evaluation.md) for the counts and table.
 ## Output: the alerts queue
 
 The local alert-building workflow runs `features.sql` followed by `alerts.sql`.
-`features.sql` reads the raw PaySim transactions from `data/paysim.csv` and
+`features.sql` reads the raw PaySim transactions from `data/paysim.csv`, or
+`data/sample_paysim.csv` when the full dataset is absent, and
 builds the `features` table with hour of day, drain ratio, emptied sender,
 new-looking recipient, transactions per recipient, and unique senders per
 recipient. `alerts.sql` scores those features into the `alerts` table: the 500
@@ -117,10 +129,15 @@ network identifiers, payment-instrument data, beneficiary relationships,
 timestamps, and review outcomes. I would also measure precision and recall at
 multiple alert limits and backtest the rules across time periods before use.
 
-## Run locally
+## Quick start (no download)
+
+When `data/paysim.csv` is absent, the scripts automatically use the included
+synthetic sample.
+
+Tested on Python 3.13.
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python load_data.py

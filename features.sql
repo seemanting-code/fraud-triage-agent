@@ -7,5 +7,5 @@ SELECT
   (oldbalanceDest = 0 AND newbalanceDest = 0)::INT AS dest_looks_new,
   COUNT(*) OVER (PARTITION BY nameDest) AS dest_txn_count,
   COUNT(DISTINCT nameOrig) OVER (PARTITION BY nameDest) AS dest_unique_senders
-FROM read_csv_auto('data/paysim.csv')
+FROM read_csv_auto(?)
 WHERE type IN ('TRANSFER', 'CASH_OUT');
