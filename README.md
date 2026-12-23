@@ -93,9 +93,10 @@ The local alert-building workflow runs `features.sql` followed by `alerts.sql`.
 `features.sql` reads the raw PaySim transactions from `data/paysim.csv`, or
 `data/sample_paysim.csv` when the full dataset is absent, and
 builds the `features` table with hour of day, drain ratio, emptied sender,
-new-looking recipient, transactions per recipient, and unique senders per
-recipient. `alerts.sql` scores those features into the `alerts` table: the 500
-riskiest `TRANSFER` and `CASH_OUT` transactions, ranked by `risk_score`.
+new-looking recipient, transactions per recipient, unique senders per
+recipient, and `risk_score`. `alerts.sql` filters those features into the
+`alerts` table: the 500 riskiest `TRANSFER` and `CASH_OUT` transactions,
+ranked by `risk_score`.
 
 `top500_alerts.csv` is generated output and is not committed. After running
 `python build_tables.py`, regenerate it from the `alerts` table in PowerShell:

@@ -33,11 +33,6 @@ EVIDENCE_COLUMNS = (
     "dest_unique_senders",
 )
 PACKET_COLUMNS = EVIDENCE_COLUMNS + ("risk_score",)
-RISK_SCORE_EXPRESSION = (
-    "(emptied_sender * 2) + (dest_looks_new * 2) "
-    "+ COALESCE((drain_ratio >= 0.95)::INT, 0) "
-    "+ (dest_unique_senders >= 2)::INT"
-)
 
 
 def parse_positive_limit(value):
@@ -68,8 +63,7 @@ def build_single_alert_packet(connection, alert):
     sender = alert["nameOrig"]
     rows = connection.execute(
         f"""
-        SELECT {", ".join(EVIDENCE_COLUMNS)},
-               {RISK_SCORE_EXPRESSION} AS risk_score
+        SELECT {", ".join(EVIDENCE_COLUMNS)}, risk_score
         FROM features
         WHERE nameOrig = ?
           AND NOT (
