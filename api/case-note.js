@@ -5,11 +5,32 @@ const SYSTEM_PROMPT =
   "Be concise: the summary is max 4 sentences. Recommend one action and say " +
   "what extra evidence would change your mind.";
 
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 10;
+const requestsByIp = new Map();
+
 module.exports = async function handler(request, response) {
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");
     return response.status(405).json({ error: "Use a POST request." });
   }
+
+  const forwardedFor = request.headers["x-forwarded-for"];
+  const ip = (Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor)
+    ?.split(",")[0]
+    .trim() || request.socket?.remoteAddress || "unknown";
+  const now = Date.now();
+  for (const [key, limit] of requestsByIp) {
+    if (limit.resetAt <= now) requestsByIp.delete(key);
+  }
+  const limit = requestsByIp.get(ip);
+  if (limit && limit.count >= RATE_LIMIT_MAX_REQUESTS) {
+    return response.status(429).json({ error: "Too many requests. Please try again in a few minutes." });
+  }
+  requestsByIp.set(ip, {
+    count: limit ? limit.count + 1 : 1,
+    resetAt: limit ? limit.resetAt : now + RATE_LIMIT_WINDOW_MS,
+  });
 
   if (!process.env.ACCESS_CODE) {
     return response.status(500).json({ error: "The service is not configured." });
@@ -36,11 +57,17 @@ module.exports = async function handler(request, response) {
     return response.status(400).json({ error: "Paste an evidence packet first." });
   }
 
+  if (body.packet.length > 20000) {
+    return response.status(413).json({ error: "The evidence packet must be 20,000 characters or fewer." });
+  }
+
   if (!process.env.OPENROUTER_API_KEY) {
     return response.status(500).json({ error: "The service is not configured." });
   }
 
   let apiResponse;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30 * 1000);
   try {
     apiResponse = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
@@ -50,8 +77,10 @@ module.exports = async function handler(request, response) {
           Authorization: "Bearer " + process.env.OPENROUTER_API_KEY,
           "Content-Type": "application/json",
         },
+        signal: controller.signal,
         body: JSON.stringify({
           model: "openrouter/free",
+          max_tokens: 800,
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: body.packet },
@@ -60,8 +89,13 @@ module.exports = async function handler(request, response) {
       },
     );
   } catch (error) {
+    if (error.name === "AbortError") {
+      return response.status(504).json({ error: "The AI service took too long to respond. Please try again." });
+    }
     console.error("Could not reach OpenRouter:", error);
     return response.status(502).json({ error: "Could not reach the AI service." });
+  } finally {
+    clearTimeout(timeout);
   }
 
   if (!apiResponse.ok) {

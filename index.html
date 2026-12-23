@@ -43,6 +43,16 @@
         line-height: 1.6;
       }
 
+      .demo-warning {
+        margin: 0 0 18px;
+        padding: 12px 14px;
+        border: 1px solid #d89b38;
+        border-radius: 8px;
+        color: #563900;
+        background: #fff4d6;
+        font-weight: 700;
+      }
+
       form {
         display: grid;
         gap: 18px;
@@ -140,6 +150,7 @@
         <label for="access-code">Access code</label>
         <input id="access-code" name="accessCode" type="password" required autocomplete="current-password">
 
+        <p class="demo-warning">Demo with synthetic data only. Do not paste real customer data.</p>
         <label for="packet">Paste an evidence packet</label>
         <textarea id="packet" name="packet" required placeholder="Paste the contents of an evidence packet here."></textarea>
 
