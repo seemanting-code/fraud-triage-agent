@@ -5,6 +5,12 @@ const SYSTEM_PROMPT =
   "Be concise: the summary is max 4 sentences. Recommend one action and say " +
   "what extra evidence would change your mind.";
 
+const { timingSafeEqual } = require("node:crypto");
+
+// Best-effort demo rate limit: this Map lives in one serverless instance,
+// so counts reset on cold starts and are not shared across instances.
+// That scope is acceptable for a gated portfolio demo; a production
+// endpoint would use a shared store (e.g. Redis) instead.
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 10;
 const requestsByIp = new Map();
@@ -49,7 +55,12 @@ module.exports = async function handler(request, response) {
     return response.status(400).json({ error: "The request body must be a JSON object." });
   }
 
-  if (body.accessCode !== process.env.ACCESS_CODE) {
+  const suppliedCode = Buffer.from(String(body.accessCode ?? ""));
+  const expectedCode = Buffer.from(process.env.ACCESS_CODE);
+  const codeMatches =
+    suppliedCode.length === expectedCode.length &&
+    timingSafeEqual(suppliedCode, expectedCode);
+  if (!codeMatches) {
     return response.status(401).json({ error: "Incorrect access code." });
   }
 
