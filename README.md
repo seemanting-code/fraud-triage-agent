@@ -2,6 +2,10 @@
 
 Built by Karen See.
 
+**Question:** Can simple rules prioritise risky transactions well enough to build evidence packets a human reviewer can decide from?
+**Result:** The top-500 alert queue was 98.6% precision (493 of 500 fraud-labelled) at 6.0% recall (493 of 8,213), because the queue is capped at 500.
+**Limit:** PaySim is simulated data, and AI case notes are evidence-grounded drafts, not independently verified decisions.
+
 This project builds a simple fraud-review workflow on the PaySim simulated
 transaction dataset.
 
